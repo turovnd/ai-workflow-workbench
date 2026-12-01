@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { TicketInbox } from '@/components/tickets';
 import { useAuth } from '@/hooks';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui';
 
 export const TicketsPage = () => {
   const [params, setParams] = useSearchParams();
@@ -19,18 +18,8 @@ export const TicketsPage = () => {
           Prepare a helpful reply, check its sources and approve it.
         </p>
       </div>
-      {auth.session?.demo && status !== 'resolved' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Start with an expired sign-in link</CardTitle>
-            <CardDescription>
-              Check what the customer already tried. Prepare a reply, open its
-              sources and save your reviewed answer.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
       <TicketInbox
+        showExamples={!!auth.session?.demo && status === 'all'}
         status={status}
         onStatus={(value) =>
           setParams(value === 'all' ? {} : { status: value })
