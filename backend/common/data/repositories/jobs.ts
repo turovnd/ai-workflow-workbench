@@ -48,7 +48,11 @@ export const createJobsRepository = ({
           'The worker exhausted three attempts. Start a new review.',
         );
       }
-      const { rows } = await client.query<{ run_id: string; fence: number }>(
+      const { rows } = await client.query<{
+        run_id: string;
+        fence: number;
+        attempts: number;
+      }>(
         `
           WITH
             candidate AS (
@@ -94,7 +98,8 @@ export const createJobsRepository = ({
             jobs.run_id = candidate.id
           RETURNING
             jobs.run_id,
-            jobs.fence
+            jobs.fence,
+            jobs.attempts
         `,
         [runId ?? null],
       );
@@ -146,7 +151,6 @@ export const createJobsRepository = ({
         [runId, fence],
       );
       if (!rows[0]) return false;
-      await append(client, runId, 'status', 'generating');
       await append(client, runId, 'draft', brief.reply);
       await client.query(
         "UPDATE runs SET status='ready',brief=$2,draft=$3 WHERE id=$1",
@@ -181,19 +185,21 @@ export const createJobsRepository = ({
             run_id = $1
             AND fence = $2
             AND status = 'leased'
+            AND lease_until > now()
           RETURNING
             run_id
         `,
         [runId, fence],
       );
-      if (!result.rowCount) return;
+      if (!result.rowCount) return false;
       await client.query("UPDATE runs SET status='failed' WHERE id=$1", [
         runId,
       ]);
       await append(client, runId, 'failed', message);
+      return true;
     }),
   retry: async (runId: string, fence: number) => {
-    await pool.query(
+    const result = await pool.query(
       `
         UPDATE jobs
         SET
@@ -204,8 +210,10 @@ export const createJobsRepository = ({
           run_id = $1
           AND fence = $2
           AND status = 'leased'
+          AND lease_until > now()
       `,
       [runId, fence],
     );
+    return Boolean(result.rowCount);
   },
 });

@@ -1,7 +1,7 @@
 import { ConflictError, createSupportRepository } from '@support-desk/data';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pool, readyRun, repo } from '../helpers';
+import { prepareReply, pool, readyRun, repo } from '../helpers';
 test('concurrent identical approvals create one task and replay before stale state', async () => {
   const run = await readyRun();
   const results = await Promise.all(
@@ -60,7 +60,7 @@ test('edited reply approval is atomic, versioned, isolated and records history w
   );
   const job = await repo.claim();
   assert.ok(job);
-  await repo.complete(id, job.fence, await repo.compute(id));
+  await repo.complete(id, job.fence, await prepareReply(id, job.fence));
   const original = await support.draft(session.workspaceId, id);
   const edited = await support.edit(
     session.workspaceId,

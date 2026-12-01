@@ -2,7 +2,7 @@
 
 ## Diagnose a preparation
 
-Check `/health`, then inspect the run and its persisted events in Swagger using the affected workspace session. A run progresses from queued to running to ready, failed or cancelled. Worker logs contain event names and run IDs, not customer text, prompts, keys or provider response bodies.
+Check `/health`, then inspect the run and its persisted events in Swagger using the affected workspace session. A run progresses from queued to running to ready, failed or cancelled. Find the worker event by run ID. It records the attempt number and elapsed milliseconds from claim to outcome. A failed attempt reports a category: `provider_network` (connection or interrupted response), `provider_http` (inspect the HTTP status), `provider_output` (format or citation check), `admission` (lease or budget), or `worker` (unexpected internal error). These diagnostics omit customer messages and provider response bodies.
 
 A queued run is durable even if queue publishing failed. The scheduled recovery consumer republishes eligible jobs. A crashed worker's lease expires after 90 seconds. A valid worker must present its current fence to commit. Three exhausted attempts become a visible failure; the user may request another preparation.
 

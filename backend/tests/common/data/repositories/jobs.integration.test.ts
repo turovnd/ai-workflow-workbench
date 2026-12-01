@@ -2,7 +2,7 @@ import { ConflictError, createRepository } from '@support-desk/data';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Pool } from 'pg';
-import { pool, repo, url } from '../helpers';
+import { prepareReply, pool, repo, url } from '../helpers';
 test('committed job survives no worker; concurrent claimers do not share a lease', async () => {
   const session = await repo.createSession();
   const id = await repo.createRun(session.workspaceId, 'billing-invoice');
@@ -12,7 +12,7 @@ test('committed job survives no worker; concurrent claimers do not share a lease
   const job = claimed[0];
   assert.ok(job);
   assert.equal(
-    await repo.complete(id, job.fence, await repo.compute(id)),
+    await repo.complete(id, job.fence, await prepareReply(id, job.fence)),
     true,
   );
 });
@@ -25,10 +25,12 @@ test('expired lease can be recovered and a stale completion is fenced out', asyn
     "UPDATE jobs SET lease_until=now()-interval '1 second' WHERE run_id=$1",
     [id],
   );
+  assert.equal(await repo.retry(id, first.fence), false);
+  assert.equal(await repo.fail(id, first.fence, 'stale failure'), false);
   const second = await repo.claim();
   assert.ok(second);
   assert.ok(second.fence > first.fence);
-  const brief = await repo.compute(id);
+  const brief = await prepareReply(id, second.fence);
   assert.equal(await repo.complete(id, first.fence, brief), false);
   assert.equal(await repo.complete(id, second.fence, brief), true);
   const events = await repo.events(session.workspaceId, id, 0);
@@ -59,7 +61,7 @@ test('cancellation fences a claimed worker; evidence gap cannot be approved', as
   const id = await repo.createRun(session.workspaceId, 'retention-gap');
   const job = await repo.claim();
   assert.ok(job);
-  const brief = await repo.compute(id);
+  const brief = await prepareReply(id, job.fence);
   assert.equal(brief.proposal, null);
   await repo.cancel(session.workspaceId, id);
   assert.equal(await repo.complete(id, job.fence, brief), false);
@@ -116,12 +118,16 @@ test('targeted notifications cannot claim another job and recovery retains unpub
   assert.equal(await repo.isPending(second), true);
   assert.deepEqual(await repo.recoverableJobs(), [first]);
   assert.ok(job);
-  await repo.complete(second, job.fence, await repo.compute(second));
+  await repo.complete(second, job.fence, await prepareReply(second, job.fence));
   assert.equal(await repo.isPending(second), false);
   const remaining = await repo.claim(first);
   assert.equal(remaining?.run_id, first);
   assert.ok(remaining);
-  await repo.complete(first, remaining.fence, await repo.compute(first));
+  await repo.complete(
+    first,
+    remaining.fence,
+    await prepareReply(first, remaining.fence),
+  );
 });
 
 test('concurrency is bounded while completed preparations do not exhaust a lifetime limit', async () => {
@@ -140,6 +146,6 @@ test('concurrency is bounded while completed preparations do not exhaust a lifet
     const id = await repo.createRun(session.workspaceId, 'account-access');
     const job = await repo.claim(id);
     assert.ok(job);
-    await repo.complete(id, job.fence, await repo.compute(id));
+    await repo.complete(id, job.fence, await prepareReply(id, job.fence));
   }
 });

@@ -15,9 +15,11 @@
     "@support-desk/data": "0.1.0",
     "@support-desk/config": "0.1.0",
     "@support-desk/knowledge": "0.1.0",
-    "@support-desk/queue": "0.1.0"
+    "@support-desk/queue": "0.1.0",
+    "@support-desk/contracts": "0.1.0"
   },
   "exports": {
-    "./process": "./process.ts"
+    "./process": "./process.ts",
+    "./prepare": "./prepare.ts"
   }
 }
