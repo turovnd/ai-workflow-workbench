@@ -43,7 +43,7 @@ export const createGenerationRepository = ({
       const leased = await client.query(
         `SELECT 1 FROM jobs j JOIN runs r ON r.id = j.run_id
          WHERE j.run_id = $1 AND j.fence = $2 AND j.status = 'leased'
-           AND j.lease_until > now() AND r.status = 'running'`,
+           AND j.lease_until > clock_timestamp() AND r.status = 'running'`,
         [runId, fence],
       );
       if (!leased.rowCount)

@@ -143,7 +143,7 @@ export const createJobsRepository = ({
             j.run_id = $1
             AND j.fence = $2
             AND j.status = 'leased'
-            AND j.lease_until > now()
+            AND j.lease_until > clock_timestamp()
             AND r.status IN ('queued', 'running')
           FOR UPDATE OF
             j
@@ -185,7 +185,7 @@ export const createJobsRepository = ({
             run_id = $1
             AND fence = $2
             AND status = 'leased'
-            AND lease_until > now()
+            AND lease_until > clock_timestamp()
           RETURNING
             run_id
         `,
@@ -198,22 +198,16 @@ export const createJobsRepository = ({
       await append(client, runId, 'failed', message);
       return true;
     }),
-  retry: async (runId: string, fence: number) => {
-    const result = await pool.query(
-      `
-        UPDATE jobs
-        SET
-          status = 'queued',
-          available_at = now() + interval '2 seconds',
-          lease_until = NULL
-        WHERE
-          run_id = $1
-          AND fence = $2
-          AND status = 'leased'
-          AND lease_until > now()
-      `,
-      [runId, fence],
-    );
-    return Boolean(result.rowCount);
-  },
+  retry: (runId: string, fence: number) =>
+    transaction(async (client) => {
+      await client.query('SELECT id FROM runs WHERE id=$1 FOR UPDATE', [runId]);
+      const result = await client.query(
+        `UPDATE jobs
+         SET status = 'queued', available_at = clock_timestamp() + interval '2 seconds', lease_until = NULL
+         WHERE run_id = $1 AND fence = $2 AND status = 'leased'
+           AND lease_until > clock_timestamp()`,
+        [runId, fence],
+      );
+      return Boolean(result.rowCount);
+    }),
 });

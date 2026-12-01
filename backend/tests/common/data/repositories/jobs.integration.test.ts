@@ -1,6 +1,7 @@
 import { ConflictError, createRepository } from '@support-desk/data';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { prepareReply, pool, repo, url } from '../helpers';
 test('committed job survives no worker; concurrent claimers do not share a lease', async () => {
@@ -43,6 +44,59 @@ test('expired lease can be recovered and a stale completion is fenced out', asyn
     events.length,
   );
 });
+
+test('a failure waiting for a row lock rechecks lease expiry after acquiring it', async () => {
+  const { workspaceId } = await repo.createSession();
+  const id = await repo.createRun(workspaceId, 'account-access');
+  const job = await repo.claim(id);
+  assert.ok(job);
+
+  const blocker = await pool.connect();
+  const workerPool = new Pool({
+    connectionString: url,
+    max: 1,
+    statement_timeout: 5000,
+  });
+  try {
+    const {
+      rows: [worker],
+    } = await workerPool.query<{ pid: number }>(
+      'SELECT pg_backend_pid() AS pid',
+    );
+    await blocker.query('BEGIN');
+    await blocker.query('SELECT id FROM runs WHERE id=$1 FOR UPDATE', [id]);
+    const failure = createRepository(workerPool).fail(
+      id,
+      job.fence,
+      'late failure',
+    );
+    // Expire the lease after the worker transaction starts and before its lock is granted.
+    const deadline = Date.now() + 3000;
+    while (true) {
+      const {
+        rows: [wait],
+      } = await blocker.query<{ blocked: boolean }>(
+        'SELECT pg_backend_pid() = ANY(pg_blocking_pids($1)) AS blocked',
+        [worker.pid],
+      );
+      if (wait.blocked) break;
+      assert.ok(Date.now() < deadline, 'worker did not wait for the run lock');
+      await delay(10);
+    }
+    await blocker.query(
+      'UPDATE jobs SET lease_until=clock_timestamp() WHERE run_id=$1',
+      [id],
+    );
+    await blocker.query('COMMIT');
+    assert.equal(await failure, false);
+  } finally {
+    await blocker.query('ROLLBACK');
+    blocker.release();
+    await workerPool.end();
+  }
+  await repo.cancel(workspaceId, id);
+});
+
 test('three crashed attempts become a visible terminal failure', async () => {
   const session = await repo.createSession();
   const id = await repo.createRun(session.workspaceId, 'account-access');
