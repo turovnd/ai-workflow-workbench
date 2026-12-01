@@ -1,13 +1,5 @@
 import { envelopeSchema } from './schemas';
-
-export class ProviderError extends Error {
-  constructor(
-    message: string,
-    readonly retryable = false,
-  ) {
-    super(message);
-  }
-}
+import { ProviderError, readProviderJson } from './response';
 
 type CompletionOptions = {
   apiKey: string;
@@ -34,17 +26,24 @@ export const complete = async ({
       body: JSON.stringify(payload),
     });
   } catch {
-    throw new ProviderError('The AI provider could not be reached.', true);
+    throw new ProviderError(
+      'provider_network',
+      'The AI provider could not be reached.',
+    );
   }
   if (!response.ok) {
     await response.body?.cancel();
     throw new ProviderError(
+      'provider_http',
       `The AI provider rejected the request (${response.status}).`,
-      response.status === 429 || response.status >= 500,
+      response.status,
     );
   }
   if (!response.body)
-    throw new Error('The model provider returned an empty response.');
+    throw new ProviderError(
+      'provider_output',
+      'The model provider returned an empty response.',
+    );
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let body = '';
@@ -54,7 +53,10 @@ export const complete = async ({
       const chunk = await reader.read();
       bytes += chunk.value?.byteLength ?? 0;
       if (bytes > 32768)
-        throw new Error('The provider response exceeded the size limit.');
+        throw new ProviderError(
+          'provider_output',
+          'The provider response exceeded the size limit.',
+        );
       body += decoder.decode(chunk.value, { stream: !chunk.done });
       if (chunk.done) break;
     }
@@ -64,7 +66,10 @@ export const complete = async ({
       (error instanceof Error &&
         ['AbortError', 'TimeoutError'].includes(error.name))
     ) {
-      throw new ProviderError('The AI response was interrupted.', true);
+      throw new ProviderError(
+        'provider_network',
+        'The AI response was interrupted.',
+      );
     }
     throw error;
   } finally {
@@ -72,8 +77,8 @@ export const complete = async ({
     reader.releaseLock();
   }
 
-  const envelope = envelopeSchema.parse(JSON.parse(body));
+  const envelope = readProviderJson(envelopeSchema, body);
   if (envelope.choices[0].finish_reason !== 'stop')
-    throw new ProviderError('The AI reply was incomplete.');
+    throw new ProviderError('provider_output', 'The AI reply was incomplete.');
   return envelope.choices[0].message.content;
 };

@@ -46,23 +46,23 @@ export const TicketDetails = ({
             {ticket.subject}
           </h1>
         </div>
-        <Button
-          disabled={running || start.isPending || !online}
-          onClick={() => start.mutate()}
-        >
-          {start.isPending ? (
-            <LoaderCircle data-icon="inline-start" className="animate-spin" />
-          ) : (
-            <Sparkles data-icon="inline-start" />
-          )}
-          {start.isPending
-            ? 'Starting…'
-            : running
-              ? 'Preparing reply…'
-              : run
-                ? 'Prepare another reply'
-                : 'Prepare reply'}
-        </Button>
+        {run && (
+          <Button
+            disabled={running || start.isPending || !online}
+            onClick={() => start.mutate()}
+          >
+            {start.isPending ? (
+              <LoaderCircle data-icon="inline-start" className="animate-spin" />
+            ) : (
+              <Sparkles data-icon="inline-start" />
+            )}
+            {start.isPending
+              ? 'Starting…'
+              : running
+                ? 'Preparing reply…'
+                : 'Prepare another reply'}
+          </Button>
+        )}
       </div>
       <Card>
         <CardHeader>

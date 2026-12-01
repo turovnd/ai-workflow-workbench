@@ -1,3 +1,4 @@
+import { createReplyPreparer } from '@support-desk/worker/prepare';
 import { migrateDatabase } from '@support-desk/data/migrations';
 import { createRepository } from '@support-desk/data';
 import assert from 'node:assert/strict';
@@ -13,6 +14,7 @@ if (!url)
 export const pool = new Pool({ connectionString: url, max: 12 });
 
 export const repo = createRepository(pool);
+export const prepareReply = createReplyPreparer(repo);
 before(async () => {
   await migrateDatabase(pool);
   await pool.query(
@@ -28,7 +30,7 @@ export const readyRun = async () => {
   assert.ok(job);
   assert.equal(job.run_id, id);
   assert.equal(
-    await repo.complete(id, job.fence, await repo.compute(id)),
+    await repo.complete(id, job.fence, await prepareReply(id, job.fence)),
     true,
   );
   return { ...session, id };

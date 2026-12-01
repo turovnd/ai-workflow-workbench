@@ -25,6 +25,8 @@ Hosted verification on 2026-11-17: one preview request and two production reques
 - [backend/common/knowledge/openrouter/index.ts](../../../backend/common/knowledge/openrouter/index.ts)
 - [backend/common/knowledge/openrouter/transport.ts](../../../backend/common/knowledge/openrouter/transport.ts)
 
+A [separate two-ticket evaluation](../../reply-evaluation.md) records the inputs, review criteria and excerpts from live model replies. The sign-in case passed citation checks and still needed an edit to reflect the customer’s message.
+
 Verification locations:
 
 - [backend/tests/common/knowledge/provider.unit.test.ts](../../../backend/tests/common/knowledge/provider.unit.test.ts)

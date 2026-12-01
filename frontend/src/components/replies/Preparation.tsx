@@ -69,10 +69,10 @@ export const ReplyPreparation = ({
         {!active && !run && !runQuery.isLoading && !history.isLoading && (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>Start with a grounded draft</EmptyTitle>
+              <EmptyTitle>Prepare a draft for review</EmptyTitle>
               <EmptyDescription>
-                Prepare a reply from the current help articles, review its
-                sources, then edit and approve it.
+                Check the suggested wording against the help articles before
+                approving your reply.
               </EmptyDescription>
             </EmptyHeader>
             <Button

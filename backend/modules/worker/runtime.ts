@@ -1,3 +1,4 @@
+import { createReplyPreparer } from './prepare';
 import { loadConfig } from '@support-desk/config';
 import { createRepository } from '@support-desk/data';
 import { createOpenRouterGenerator } from '@support-desk/knowledge';
@@ -14,13 +15,17 @@ export const pool = new Pool({
   allowExitOnIdle: true,
 });
 
-export const repository = createRepository(
-  pool,
+export const repository = createRepository(pool);
+export const prepareReply = createReplyPreparer(
+  repository,
   config.GENERATION_MODE === 'openrouter'
-    ? createOpenRouterGenerator({
-        apiKey: config.OPENROUTER_API_KEY!,
-        model: config.OPENROUTER_MODEL,
-      })
+    ? {
+        generate: createOpenRouterGenerator({
+          apiKey: config.OPENROUTER_API_KEY!,
+          model: config.OPENROUTER_MODEL,
+        }),
+        budget:
+          config.ALLOW_LIVE_PROVIDER === 'true' ? config.LIVE_CALL_BUDGET : 0,
+      }
     : undefined,
-  config.ALLOW_LIVE_PROVIDER === 'true' ? config.LIVE_CALL_BUDGET : 0,
 );

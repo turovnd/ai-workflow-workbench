@@ -28,16 +28,11 @@ test('demo: route to a request, verify its source, edit, approve and reload', as
     .poll(() => requests.some((url) => url.includes('cursor=')))
     .toBe(true);
   await expect(page.getByText('18 loaded', { exact: true })).toBeVisible();
-  await page
-    .getByRole('link', {
-      name: 'Open request: My sign-in link expired before the meeting',
-    })
-    .click();
+  await page.getByRole('link', { name: 'Help a customer sign in' }).click();
   await expect(page).toHaveURL(/\/tickets\/[\da-f-]+$/);
   await page.route('**/api/runs/*/events?*', (route) => route.abort('failed'));
   await page
     .getByRole('button', { name: 'Prepare reply', exact: true })
-    .first()
     .click();
   await expect(
     page.getByText('Ready for your review', { exact: true }),
@@ -155,13 +150,9 @@ test('missing policy, mobile navigation and offline recovery', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openDemo(page);
-  await page
-    .getByRole('link', { name: /Open request:.*retention/i })
-    .first()
-    .click();
+  await page.getByRole('link', { name: 'Review a retention question' }).click();
   await page
     .getByRole('button', { name: 'Prepare reply', exact: true })
-    .first()
     .click();
   await expect(
     page.getByText('Clarification needed', { exact: true }),

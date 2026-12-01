@@ -1,14 +1,9 @@
 import { createTransaction } from './transaction';
 import { runSchema, type Run } from '@support-desk/contracts';
-import type { ReplyGenerator } from '@support-desk/knowledge';
 import type { Pool, PoolClient } from 'pg';
 import { NotFoundError } from './lib/errors';
 
-export const createDataContext = (
-  pool: Pool,
-  generate?: ReplyGenerator,
-  liveCallBudget = 0,
-) => {
+export const createDataContext = (pool: Pool) => {
   const transaction = createTransaction(pool);
   const append = async (
     client: PoolClient,
@@ -50,7 +45,7 @@ export const createDataContext = (
     if (!rows[0]) throw new NotFoundError('Run not found.');
     return runSchema.parse(rows[0]);
   };
-  return { pool, generate, liveCallBudget, transaction, append, getRun };
+  return { pool, transaction, append, getRun };
 };
 
 export type DataContext = ReturnType<typeof createDataContext>;

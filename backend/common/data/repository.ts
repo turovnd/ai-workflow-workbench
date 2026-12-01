@@ -1,4 +1,3 @@
-import type { ReplyGenerator } from '@support-desk/knowledge';
 import type { Pool } from 'pg';
 import { createDataContext } from './context';
 import { createGenerationRepository } from './repositories/generation';
@@ -7,12 +6,8 @@ import { createLifecycleRepository } from './repositories/lifecycle';
 import { createRunsRepository } from './repositories/runs';
 import { createTaskApprovalsRepository } from './repositories/task-approvals';
 
-export const createRepository = (
-  pool: Pool,
-  generate?: ReplyGenerator,
-  liveCallBudget = 0,
-) => {
-  const context = createDataContext(pool, generate, liveCallBudget);
+export const createRepository = (pool: Pool) => {
+  const context = createDataContext(pool);
   return {
     ...createLifecycleRepository(context),
     ...createRunsRepository(context),

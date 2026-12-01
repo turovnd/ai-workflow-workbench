@@ -1,20 +1,23 @@
 # Support Desk
 
-A support agent needs to answer a customer quickly without inventing a policy or overlooking what the customer already tried. Searching help articles and rewriting the same answer takes time; an unchecked AI draft can make the situation worse.
+Can an agent promise a customer that their records will be deleted after two years? A fluent answer is easy to generate. The agent needs to know whether anyone has actually approved that policy.
 
-Support Desk turns a customer request into a **reviewed reply**: prepare a draft with OpenRouter, inspect the cited help articles, edit the wording and approve the exact saved version. If the knowledge base cannot answer the question, the draft asks for clarification. Approval records a response internally; it does not send an email.
+Support Desk prepares an editable reply from the customer’s message and the current help articles. The agent opens the sources, checks what the draft promises and approves the exact wording saved in the ticket history.
 
-[Try the demo](https://turovnd-support-desk.vercel.app) · [API documentation](https://turovnd-support-desk.vercel.app/docs) · [Project docs](docs/README.md)
+[Open the demo](https://turovnd-support-desk.vercel.app) · [API documentation](https://turovnd-support-desk.vercel.app/docs) · [Project docs](docs/README.md)
 
-## Try a complete workflow
+![An approved sign-in reply beside the current help article, with the exact edited wording saved in the ticket history](docs/images/reviewed-reply.jpg)
 
-1. Choose **Try the demo** to open your own workspace with 18 synthetic requests.
-2. Open **My sign-in link expired before the meeting**. Notice that the customer has already retried and is concerned about losing their work.
-3. Choose **Prepare reply**. Review the draft and open a citation to compare it with the current help article.
-4. Edit and save the response, then **Review & approve**. The confirmation shows the exact text being approved.
-5. Open **Resolved** or reload the ticket. The approved response and its history remain available.
+## Try two requests
 
-For a different outcome, open a retention-policy question: the sample knowledge base contains no approved retention policy. The reply should acknowledge the gap rather than promise a retention period.
+Choose **Try the demo** to open a private workspace with 18 synthetic tickets. Choose a request from the inbox, then select **Prepare reply** to run OpenRouter.
+
+| Request                         | What to check                                                                                                                                                                                                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Help a customer sign in**     | The customer opened the link half an hour after requesting it. Open the cited article and check the expiration time and what requesting a new link does to saved work. Edit and save the draft, then select **Review & approve**. The resolved ticket preserves your wording. |
+| **Review a retention question** | The customer asks for a two-year guarantee. The articles contain no approved retention schedule. Review the clarification and select **Reply + escalation** to record the need for an internal policy review.                                                                 |
+
+Approval saves the reviewed reply internally. The demo uses synthetic customers and does not send email.
 
 ## Engineering decisions
 
@@ -24,7 +27,7 @@ For a different outcome, open a retention-policy question: the sample knowledge 
 - **A small corpus does not need a vector database.** Retrieval is topic-guided because this MVP starts from seeded tickets. It is not a general help-desk ingestion or knowledge-management system.
 - **Independent deployment.** React, Fastify and a private worker run as Vercel services with a separate Neon PostgreSQL database. Docker runs the same API and job processor locally. No dependency on Feedback Desk.
 
-See [architecture](docs/architecture.md) for consistency boundaries and [limits](docs/limits.md) for the deliberate product limits.
+In a [two-ticket model check](docs/reply-evaluation.md), the draft correctly withheld a retention promise and repeated a diagnostic question the customer had already answered. The second case shows what a reviewer still has to catch. See [architecture](docs/architecture.md) for transaction boundaries and [limits](docs/limits.md) for the scope of the demo.
 
 ## Run locally
 

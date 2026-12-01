@@ -2,7 +2,7 @@ import { createApp } from '@support-desk/api';
 import { createSupportRepository } from '@support-desk/data';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pool, repo } from '../../../common/data/helpers';
+import { prepareReply, pool, repo } from '../../../common/data/helpers';
 test('routes reject untrusted identity, expose CORS only to configured origins and stream persisted events over HTTP', async () => {
   const app = await createApp(repo, ['http://localhost:5173']);
   try {
@@ -34,7 +34,7 @@ test('routes reject untrusted identity, expose CORS only to configured origins a
     const id = (response.json() as { id: string }).id;
     const job = await repo.claim();
     assert.ok(job);
-    await repo.complete(id, job.fence, await repo.compute(id));
+    await repo.complete(id, job.fence, await prepareReply(id, job.fence));
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const stream = await fetch(`${address}/runs/${id}/events?after=1`, {
       headers: { ...headers, Origin: 'http://localhost:5173' },
@@ -67,7 +67,7 @@ test('the API accepts a supported long UTF-8 draft, rejects oversized drafts and
   );
   const job = await repo.claim();
   assert.ok(job);
-  await repo.complete(id, job.fence, await repo.compute(id));
+  await repo.complete(id, job.fence, await prepareReply(id, job.fence));
   const app = await createApp(repo, ['http://localhost:5173'], [], support);
   try {
     const headers = { authorization: `Bearer ${session.token}` };

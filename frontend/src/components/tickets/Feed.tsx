@@ -16,6 +16,7 @@ import {
   TabsTrigger,
 } from '@/components/ui';
 
+import { DemoExamples } from './DemoExamples';
 import { client } from '@/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Inbox, RefreshCw } from 'lucide-react';
@@ -27,8 +28,10 @@ import { LoadMore } from '@/components/pagination';
 export const TicketInbox = ({
   status,
   onStatus,
+  showExamples,
 }: {
   status: string;
+  showExamples: boolean;
   onStatus: (status: string) => void;
 }) => {
   const list = useInfiniteQuery({
@@ -52,6 +55,7 @@ export const TicketInbox = ({
   }, [fetchNextPage]);
   return (
     <section className="flex flex-col gap-4" aria-label="Support inbox">
+      {showExamples && <DemoExamples tickets={tickets} />}
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <Inbox className="size-4" />

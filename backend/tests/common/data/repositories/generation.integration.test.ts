@@ -1,3 +1,4 @@
+import { createReplyPreparer } from '@support-desk/worker/prepare';
 import {
   ConflictError,
   createRepository,
@@ -10,14 +11,14 @@ import { pool } from '../helpers';
 test('persistent global admission budget bounds live attempts across fresh workspaces', async () => {
   await pool.query("UPDATE provider_budget SET used=0 WHERE id='openrouter'");
   let calls = 0;
-  const live = createRepository(
-    pool,
-    async (ticket, evidence) => {
+  const live = createRepository(pool);
+  const prepareReply = createReplyPreparer(live, {
+    generate: async (ticket, evidence) => {
       calls++;
       return buildBrief(ticket, evidence);
     },
-    2,
-  );
+    budget: 2,
+  });
   for (let index = 0; index < 3; index++) {
     const support = createSupportRepository(pool, live);
     const session = await support.demo();
@@ -31,11 +32,11 @@ test('persistent global admission budget bounds live attempts across fresh works
     const job = await live.claim();
     assert.ok(job);
     if (index < 2) {
-      const brief = await live.compute(id, job.fence);
-      await assert.rejects(live.compute(id, job.fence), ConflictError);
+      const brief = await prepareReply(id, job.fence);
+      await assert.rejects(prepareReply(id, job.fence), ConflictError);
       await live.complete(id, job.fence, brief);
     } else {
-      await assert.rejects(live.compute(id, job.fence), ConflictError);
+      await assert.rejects(prepareReply(id, job.fence), ConflictError);
       await live.fail(id, job.fence, 'Live budget exhausted.');
     }
   }

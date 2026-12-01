@@ -61,6 +61,31 @@ describe('OpenRouter contract', () => {
     ).rejects.toThrow('citation');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it('rejects malformed model output without propagating its contents', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              finish_reason: 'stop',
+              message: { content: 'private customer message' },
+            },
+          ],
+        }),
+      ),
+    );
+    await expect(
+      createOpenRouterGenerator({ apiKey: 'test', model: 'test', fetcher })(
+        cases[0],
+        [],
+      ),
+    ).rejects.toMatchObject({
+      category: 'provider_output',
+      retryable: false,
+      message: 'The provider returned invalid JSON.',
+    });
+  });
+
   it('asks the real provider for clarification when evidence is missing', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       envelope({
