@@ -27,7 +27,7 @@ Approval saves the reviewed reply internally. The demo uses synthetic customers 
 - **A small corpus does not need a vector database.** Retrieval is topic-guided because this MVP starts from seeded tickets. It is not a general help-desk ingestion or knowledge-management system.
 - **Independent deployment.** React, Fastify and a private worker run as Vercel services with a separate Neon PostgreSQL database. Docker runs the same API and job processor locally. No dependency on Feedback Desk.
 
-See [architecture](docs/architecture.md) for consistency boundaries and [limits](docs/limits.md) for the deliberate product limits.
+In a [two-ticket model check](docs/reply-evaluation.md), the draft correctly withheld a retention promise and repeated a diagnostic question the customer had already answered. The second case shows what a reviewer still has to catch. See [architecture](docs/architecture.md) for transaction boundaries and [limits](docs/limits.md) for the scope of the demo.
 
 ## Run locally
 
