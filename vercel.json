@@ -117,7 +117,6 @@
   "schedules": {
     "support-recovery": {
       "schedule": "*/30 * * * *",
-      "jitter": 1,
       "topic": "support-maintenance"
     }
   }
