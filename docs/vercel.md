@@ -32,7 +32,7 @@ Secrets belong in Vercel project environment settings, scoped to Production or P
 4. Merge the reviewed change to `main`; the Git integration deploys the project.
 5. Verify demo login, a real AI draft, citation review, approval and reload at the public URL.
 
-The `support-replies` queue wakes the private worker. The `support-maintenance` schedule runs every 30 minutes to recover committed jobs that lost their notification and expired leases. This recovery interval allows an idle database to suspend; normal notifications start work immediately. These platform features are in beta; job state and fencing live in PostgreSQL so the same processor can run in Docker if delivery needs to move.
+The `support-replies` queue wakes the private worker. The `support-maintenance` schedule runs every 30 minutes to recover committed jobs that lost their notification and expired leases. This recovery interval allows an idle database to suspend; normal notifications start work immediately. The schedule sets no `jitter`, so a run can start late by up to the plan default: 1 minute on Pro, 15 minutes on Hobby. Do not add a lower value: Hobby accepts only 15 and deletes schedules below it on a downgrade. These platform features are in beta; job state and fencing live in PostgreSQL so the same processor can run in Docker if delivery needs to move.
 
 A deployment rollback changes code, not database schema or approved responses. Use additive migrations, take a backup before a destructive change, and restore into a separate database first.
 
